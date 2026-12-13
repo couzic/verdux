@@ -1,6 +1,4 @@
-import { Observable } from 'rxjs'
-import { GraphRunData } from './RunData'
+import type { Observable } from "rxjs";
+import type { GraphRunData } from "./RunData";
 
-export type GraphRun = (
-   data$: Observable<GraphRunData>
-) => Observable<GraphRunData>
+export type GraphRun = (data$: Observable<GraphRunData>) => Observable<GraphRunData>;

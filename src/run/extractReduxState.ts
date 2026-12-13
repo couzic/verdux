@@ -1,5 +1,5 @@
-import { VertexConfigImpl } from '../config/VertexConfigImpl'
-import { VertexReduxState } from '../state/VertexReduxState'
+import type { VertexConfigImpl } from "../config/VertexConfigImpl";
+import type { VertexReduxState } from "../state/VertexReduxState";
 
 /**
  * Walk the root redux state tree down a vertex's precomputed redux path
@@ -11,12 +11,12 @@ import { VertexReduxState } from '../state/VertexReduxState'
  * path, it derives its substate by itself — no parent hand-down needed.
  */
 export const extractReduxState = (
-   rootReduxState: VertexReduxState,
-   reduxPath: VertexConfigImpl[]
+  rootReduxState: VertexReduxState,
+  reduxPath: VertexConfigImpl[],
 ): VertexReduxState => {
-   let reduxState = rootReduxState
-   for (let i = 1; i < reduxPath.length; i++) {
-      reduxState = reduxState.downstream[reduxPath[i].name]
-   }
-   return reduxState
-}
+  let reduxState = rootReduxState;
+  for (let i = 1; i < reduxPath.length; i++) {
+    reduxState = reduxState.downstream[reduxPath[i].name];
+  }
+  return reduxState;
+};

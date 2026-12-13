@@ -1,7 +1,7 @@
-import { VertexFieldsDefinition } from '../config/VertexFieldsDefinition'
-import { VertexLoadableState } from './VertexLoadableState'
+import type { VertexFieldsDefinition } from "../config/VertexFieldsDefinition";
+import type { VertexLoadableState } from "./VertexLoadableState";
 
 export type PickedLoadableVertexState<
-   Fields extends VertexFieldsDefinition,
-   PickedKey extends keyof Fields
-> = VertexLoadableState<{ [K in PickedKey]: Fields[K] }>
+  Fields extends VertexFieldsDefinition,
+  PickedKey extends keyof Fields,
+> = VertexLoadableState<{ [K in PickedKey]: Fields[K] }>;

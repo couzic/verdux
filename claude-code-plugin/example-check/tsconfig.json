@@ -1,27 +1,21 @@
 {
-   "compilerOptions": {
-      "strict": true,
-      "target": "es2019",
-      "lib": ["es2019", "dom", "dom.iterable"],
-      "module": "commonjs",
-      "moduleResolution": "node",
-      "esModuleInterop": true,
-      "jsx": "react-jsx",
-      "skipLibCheck": true,
-      "noEmit": true,
-      "baseUrl": ".",
-      "paths": {
-         "verdux": ["../../src/index.ts"],
-         "react": ["./node_modules/@types/react"],
-         "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"],
-         "observable-hooks": ["./node_modules/observable-hooks"]
-      }
-   },
-   "include": [
-      "**/*.ts",
-      "**/*.tsx",
-      "../skills/**/*.ts",
-      "../skills/**/*.tsx"
-   ],
-   "exclude": ["node_modules"]
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": {
+      "verdux": ["../../src/index.ts"],
+      "react": ["./node_modules/@types/react"],
+      "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"],
+      "observable-hooks": ["./node_modules/observable-hooks"]
+    }
+  },
+  "include": ["*.ts", "*.tsx", "../skills/**/*.ts", "../skills/**/*.tsx"]
 }

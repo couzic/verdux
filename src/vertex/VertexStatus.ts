@@ -1,1 +1,1 @@
-export type VertexStatus = 'loading' | 'loaded' | 'error'
+export type VertexStatus = "loading" | "loaded" | "error";

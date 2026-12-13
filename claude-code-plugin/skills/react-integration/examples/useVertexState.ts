@@ -1,7 +1,7 @@
-import { ObservableResource, useObservableSuspense } from 'observable-hooks'
-import { useContext, useMemo } from 'react'
-import { VertexConfig, VertexFieldsDefinition, VertexInstance } from 'verdux'
-import { GraphContext } from './GraphContext'
+import { ObservableResource, useObservableSuspense } from "observable-hooks";
+import { useContext, useMemo } from "react";
+import type { VertexConfig, VertexFieldsDefinition, VertexInstance } from "verdux";
+import { GraphContext } from "./GraphContext";
 
 // Suspense-first React binding. The component suspends until every picked
 // field is in a `loaded` status, then receives a flat object of the loaded
@@ -13,29 +13,23 @@ import { GraphContext } from './GraphContext'
 // selections, remount the component with a `key`.
 
 export const useVertexState = <
-   Fields extends VertexFieldsDefinition,
-   PickedFields extends keyof Fields
+  Fields extends VertexFieldsDefinition,
+  PickedFields extends keyof Fields,
 >(options: {
-   vertex: VertexConfig<Fields>
-   fields: PickedFields[]
+  vertex: VertexConfig<Fields>;
+  fields: PickedFields[];
 }) => {
-   const graph = useContext(GraphContext)
-   if (!graph) throw new Error('GraphContext not found')
+  const graph = useContext(GraphContext);
+  if (!graph) throw new Error("GraphContext not found");
 
-   const vertex = graph.getVertexInstance(
-      options.vertex
-   ) as VertexInstance<Fields, any>
+  const vertex = graph.getVertexInstance(options.vertex) as VertexInstance<Fields, any>;
 
-   const resource = useMemo(
-      () =>
-         new ObservableResource(
-            vertex.pick(options.fields),
-            (_: any) => _.status === 'loaded'
-         ),
-      []
-   )
+  const resource = useMemo(
+    () => new ObservableResource(vertex.pick(options.fields), (_: any) => _.status === "loaded"),
+    [],
+  );
 
-   const loadableState = useObservableSuspense(resource)
-   if (loadableState.status !== 'loaded') throw new Error('unreachable')
-   return loadableState.state
-}
+  const loadableState = useObservableSuspense(resource);
+  if (loadableState.status !== "loaded") throw new Error("unreachable");
+  return loadableState.state;
+};

@@ -1,2 +1,4 @@
-export type DependencyProviders<Dependencies extends Record<string, any>> =
-   Record<string, (dependencies: Dependencies) => any>
+export type DependencyProviders<Dependencies extends Record<string, any>> = Record<
+  string,
+  (dependencies: Dependencies) => any
+>;

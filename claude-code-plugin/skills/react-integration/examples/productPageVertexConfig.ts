@@ -1,6 +1,7 @@
-import { createSlice, PayloadAction } from '@reduxjs/toolkit'
-import { of } from 'rxjs'
-import { rootVertexConfig } from '../../dependency-injection/examples/rootWithDeps'
+import type { PayloadAction } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
+import { of } from "rxjs";
+import { rootVertexConfig } from "../../dependency-injection/examples/rootWithDeps";
 
 // Support file for ProductPage.tsx. A real project would colocate this with
 // the page component and load `product` / `relatedProducts` from a service
@@ -8,39 +9,39 @@ import { rootVertexConfig } from '../../dependency-injection/examples/rootWithDe
 // example is self-contained and the field types line up with the component.
 
 interface Product {
-   id: string
-   name: string
+  id: string;
+  name: string;
 }
 
 interface ProductPageState {
-   cart: string[]
-   selected: string | null
+  cart: string[];
+  selected: string | null;
 }
 
 const slice = createSlice({
-   name: 'productPage',
-   initialState: { cart: [], selected: null } as ProductPageState,
-   reducers: {
-      addToCart: (state, action: PayloadAction<string>) => {
-         state.cart.push(action.payload)
-      },
-      select: (state, action: PayloadAction<string>) => {
-         state.selected = action.payload
-      }
-   }
-})
+  name: "productPage",
+  initialState: { cart: [], selected: null } as ProductPageState,
+  reducers: {
+    addToCart: (state, action: PayloadAction<string>) => {
+      state.cart.push(action.payload);
+    },
+    select: (state, action: PayloadAction<string>) => {
+      state.selected = action.payload;
+    },
+  },
+});
 
-export const productPageActions = slice.actions
+export const productPageActions = slice.actions;
 
 export const productPageVertexConfig = rootVertexConfig
-   .configureDownstreamVertex({ slice })
-   .withDependencies((_deps, vertex) =>
-      vertex
-         .load({
-            product: of<Product | null>({ id: '1', name: 'Widget' })
-         })
-         .loadFromFields(['product'], {
-            relatedProducts: ({ product }) =>
-               of<Product[]>(product ? [{ id: '2', name: 'Gadget' }] : [])
-         })
-   )
+  .configureDownstreamVertex({ slice })
+  .withDependencies((_deps, vertex) =>
+    vertex
+      .load({
+        product: of<Product | null>({ id: "1", name: "Widget" }),
+      })
+      .loadFromFields(["product"], {
+        relatedProducts: ({ product }) =>
+          of<Product[]>(product ? [{ id: "2", name: "Gadget" }] : []),
+      }),
+  );

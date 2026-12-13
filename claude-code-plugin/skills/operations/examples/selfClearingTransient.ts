@@ -1,6 +1,8 @@
-import { createSlice, PayloadAction } from '@reduxjs/toolkit'
-import { concat, map, Observable, switchMap, timer as rxTimer } from 'rxjs'
-import { configureRootVertex } from 'verdux'
+import type { PayloadAction } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
+import type { Observable } from "rxjs";
+import { concat, map, switchMap, timer as rxTimer } from "rxjs";
+import { configureRootVertex } from "verdux";
 
 // ---------------------------------------------------------------------------
 // Self-clearing transients — the canonical "beats useEffect + setTimeout" case.
@@ -25,91 +27,81 @@ import { configureRootVertex } from 'verdux'
 // THROUGH — both live under the one injectable `time` dependency. In tests a
 // ManualClock stands in for it (see selfClearingTransient.test.ts).
 export interface Time {
-   timer: (ms: number) => Observable<number>
+  timer: (ms: number) => Observable<number>;
 }
 
-const FLASH_MS = 3000
-const BONUS_SHOW_MS = 2000
-const BONUS_EXIT_MS = 500
+const FLASH_MS = 3000;
+const BONUS_SHOW_MS = 2000;
+const BONUS_EXIT_MS = 500;
 
 interface BonusState {
-   id: string
-   phase: 'shown' | 'exiting'
+  id: string;
+  phase: "shown" | "exiting";
 }
 interface TransientState {
-   flash: string | null
-   bonus: BonusState | null
+  flash: string | null;
+  bonus: BonusState | null;
 }
 
 const slice = createSlice({
-   name: 'transients',
-   initialState: { flash: null, bonus: null } as TransientState,
-   reducers: {
-      resultFlashed: (state, action: PayloadAction<string>) => {
-         state.flash = action.payload
-      },
-      flashCleared: state => {
-         state.flash = null
-      },
-      bonusShown: (state, action: PayloadAction<{ id: string }>) => {
-         state.bonus = { id: action.payload.id, phase: 'shown' }
-      },
-      // The id check guards CROSS-id staleness (a clear/exit for an id that a
-      // newer bonus already replaced), not the same-id re-show race — switchMap
-      // cancels that synchronously, so no guard is needed for it (proven by the
-      // "re-showing mid-sequence" test, where a same-id guard couldn't help).
-      bonusExiting: (state, action: PayloadAction<string>) => {
-         if (state.bonus && state.bonus.id === action.payload)
-            state.bonus.phase = 'exiting'
-      },
-      bonusCleared: (state, action: PayloadAction<string>) => {
-         if (state.bonus && state.bonus.id === action.payload) state.bonus = null
-      }
-   }
-})
+  name: "transients",
+  initialState: { flash: null, bonus: null } as TransientState,
+  reducers: {
+    resultFlashed: (state, action: PayloadAction<string>) => {
+      state.flash = action.payload;
+    },
+    flashCleared: (state) => {
+      state.flash = null;
+    },
+    bonusShown: (state, action: PayloadAction<{ id: string }>) => {
+      state.bonus = { id: action.payload.id, phase: "shown" };
+    },
+    // The id check guards CROSS-id staleness (a clear/exit for an id that a
+    // newer bonus already replaced), not the same-id re-show race — switchMap
+    // cancels that synchronously, so no guard is needed for it (proven by the
+    // "re-showing mid-sequence" test, where a same-id guard couldn't help).
+    bonusExiting: (state, action: PayloadAction<string>) => {
+      if (state.bonus && state.bonus.id === action.payload) state.bonus.phase = "exiting";
+    },
+    bonusCleared: (state, action: PayloadAction<string>) => {
+      if (state.bonus && state.bonus.id === action.payload) state.bonus = null;
+    },
+  },
+});
 
-export const transientActions = slice.actions
-const { resultFlashed, flashCleared, bonusShown, bonusExiting, bonusCleared } =
-   slice.actions
+export const transientActions = slice.actions;
+const { resultFlashed, flashCleared, bonusShown, bonusExiting, bonusCleared } = slice.actions;
 
 // An empty root with NO dependencies — the pure dependency-sink convention.
 const rootVertexConfig = configureRootVertex({
-   slice: createSlice({ name: 'root', initialState: {}, reducers: {} })
-})
+  slice: createSlice({ name: "root", initialState: {}, reducers: {} }),
+});
 
 export const transientVertexConfig = rootVertexConfig
-   // `time` is consumed only here, so it is scoped to this vertex rather than
-   // hoisted to the root well.
-   .configureDownstreamVertex({
-      slice,
-      dependencies: { time: (): Time => ({ timer: ms => rxTimer(ms) }) }
-   })
-   .withDependencies(({ time }, vertex) =>
-      vertex
-         // T1: show → (FLASH_MS) → clear. A new resultFlashed cancels the
-         // pending clear via switchMap and starts the timer over.
-         .reaction$(resultFlashed, in$ =>
-            in$.pipe(
-               switchMap(() =>
-                  time.timer(FLASH_MS).pipe(map(() => flashCleared()))
-               )
-            )
-         )
-         // T2: show → (BONUS_SHOW_MS) → exiting → (BONUS_EXIT_MS) → cleared.
-         // The two phases are one `concat` inside one switchMap, so re-showing
-         // mid-sequence cancels whatever phase was pending and restarts.
-         .reaction$(bonusShown, in$ =>
-            in$.pipe(
-               switchMap(({ payload }) =>
-                  concat(
-                     time
-                        .timer(BONUS_SHOW_MS)
-                        .pipe(map(() => bonusExiting(payload.id))),
-                     time
-                        .timer(BONUS_EXIT_MS)
-                        .pipe(map(() => bonusCleared(payload.id)))
-                  )
-               )
-            )
-         )
-   )
+  // `time` is consumed only here, so it is scoped to this vertex rather than
+  // hoisted to the root well.
+  .configureDownstreamVertex({
+    slice,
+    dependencies: { time: (): Time => ({ timer: (ms) => rxTimer(ms) }) },
+  })
+  .withDependencies(({ time }, vertex) =>
+    vertex
+      // T1: show → (FLASH_MS) → clear. A new resultFlashed cancels the
+      // pending clear via switchMap and starts the timer over.
+      .reaction$(resultFlashed, (in$) =>
+        in$.pipe(switchMap(() => time.timer(FLASH_MS).pipe(map(() => flashCleared())))),
+      )
+      // T2: show → (BONUS_SHOW_MS) → exiting → (BONUS_EXIT_MS) → cleared.
+      // The two phases are one `concat` inside one switchMap, so re-showing
+      // mid-sequence cancels whatever phase was pending and restarts.
+      .reaction$(bonusShown, (in$) =>
+        in$.pipe(
+          switchMap(({ payload }) =>
+            concat(
+              time.timer(BONUS_SHOW_MS).pipe(map(() => bonusExiting(payload.id))),
+              time.timer(BONUS_EXIT_MS).pipe(map(() => bonusCleared(payload.id))),
+            ),
+          ),
+        ),
+      ),
+  );

@@ -1,6 +1,4 @@
-import { Observable } from 'rxjs'
-import { VertexRunData } from './RunData'
+import type { Observable } from "rxjs";
+import type { VertexRunData } from "./RunData";
 
-export type VertexRun = (
-   data$: Observable<VertexRunData>
-) => Observable<VertexRunData>
+export type VertexRun = (data$: Observable<VertexRunData>) => Observable<VertexRunData>;

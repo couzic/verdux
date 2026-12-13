@@ -1,6 +1,6 @@
-import { useContext } from 'react'
-import { Graph } from 'verdux'
-import { GraphContext } from './GraphContext'
+import { useContext } from "react";
+import type { Graph } from "verdux";
+import { GraphContext } from "./GraphContext";
 
 // Returns the graph from Context. Use this ONLY when a component must resolve
 // the graph through Context — e.g. a test that wraps the tree in a provider
@@ -13,7 +13,7 @@ import { GraphContext } from './GraphContext'
 // react-redux's useDispatch. Call `graph.dispatch(...)` / `graph.getVertexInstance(...)`
 // on the result.
 export const useGraph = (): Graph => {
-   const graph = useContext(GraphContext)
-   if (!graph) throw new Error('No verdux graph found in Context')
-   return graph
-}
+  const graph = useContext(GraphContext);
+  if (!graph) throw new Error("No verdux graph found in Context");
+  return graph;
+};

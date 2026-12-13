@@ -1,24 +1,19 @@
 {
-   "name": "verdux-example-check",
-   "private": true,
-   "description": "Compile/run harness that type-checks and runs the example code in ../skills against the real verdux source. Shared deps (rxjs, @reduxjs/toolkit, mocha, ts-node, typescript, chai) resolve from the repo-root node_modules; only React-side and path-resolution deps are installed here.",
-   "scripts": {
-      "typecheck": "tsc --noEmit -p tsconfig.json",
-      "test": "mocha"
-   },
-   "dependencies": {
-      "observable-hooks": "^4.2.3",
-      "react": "^18.3.1",
-      "react-dom": "^18.3.1"
-   },
-   "devDependencies": {
-      "@types/chai": "^4.3.4",
-      "@types/mocha": "^10.0.10",
-      "@types/react": "^18.3.12",
-      "chai": "^4.3.7",
-      "mocha": "^10.2.0",
-      "ts-node": "^10.9.1",
-      "tsconfig-paths": "^4.2.0",
-      "typescript": "^5.7.2"
-   }
+  "name": "verdux-example-check",
+  "private": true,
+  "description": "Type-check and run harness for the example code in ../skills, against the real verdux source. Shared deps (rxjs, @reduxjs/toolkit, vitest, typescript) resolve from the repo-root node_modules; only React-side deps are installed here.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "observable-hooks": "^4.2.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0"
+  }
 }

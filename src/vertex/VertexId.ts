@@ -1,1 +1,1 @@
-export type VertexId = string
+export type VertexId = string;

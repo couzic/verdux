@@ -4,10 +4,10 @@
 // checks, `logged(fragment)` for a substring match. This is the standard way to
 // observe a diagnostic, replacing a global `console.error` spy.
 export const makeLogger = () => {
-   const messages: string[] = []
-   return {
-      logger: { error: (message: string) => messages.push(message) },
-      messages,
-      logged: (fragment: string) => messages.some(m => m.includes(fragment))
-   }
-}
+  const messages: string[] = [];
+  return {
+    logger: { error: (message: string) => messages.push(message) },
+    messages,
+    logged: (fragment: string) => messages.some((m) => m.includes(fragment)),
+  };
+};

@@ -10,8 +10,8 @@
  * call a new one in a future version without breaking loggers that predate it.
  */
 export interface VerduxLogger {
-   error?: (message: string, error?: unknown) => void
-   // Future optional methods (warn?, info?, …) will each fall back to console.
+  error?: (message: string, error?: unknown) => void;
+  // Future optional methods (warn?, info?, …) will each fall back to console.
 }
 
 /**
@@ -20,10 +20,10 @@ export interface VerduxLogger {
  * this is the single seam every diagnostic site routes through.
  */
 export const reportError = (
-   logger: VerduxLogger | undefined,
-   message: string,
-   error: unknown
+  logger: VerduxLogger | undefined,
+  message: string,
+  error: unknown,
 ): void => {
-   if (logger?.error) logger.error(message, error)
-   else console.error(message, error)
-}
+  if (logger?.error) logger.error(message, error);
+  else console.error(message, error);
+};

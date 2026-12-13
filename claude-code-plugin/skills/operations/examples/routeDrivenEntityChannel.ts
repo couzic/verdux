@@ -1,6 +1,8 @@
-import { createSlice, PayloadAction } from '@reduxjs/toolkit'
-import { EMPTY, Observable, map, of, switchMap } from 'rxjs'
-import { configureRootVertex } from 'verdux'
+import type { PayloadAction } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
+import type { Observable } from "rxjs";
+import { EMPTY, map, of, switchMap } from "rxjs";
+import { configureRootVertex } from "verdux";
 
 // ---------------------------------------------------------------------------
 // The route-driven entity + realtime channel — the composition the skills
@@ -29,100 +31,96 @@ import { configureRootVertex } from 'verdux'
 // ---------------------------------------------------------------------------
 
 export interface Entity {
-   id: string
-   name: string
+  id: string;
+  name: string;
 }
 
 // A server event off the socket, and the two dependencies this vertex owns.
 export interface ServerEvent {
-   type: 'renamed' | 'ended'
-   name?: string
+  type: "renamed" | "ended";
+  name?: string;
 }
 export interface ApiClient {
-   getEntity: (id: string) => Observable<Entity | null>
+  getEntity: (id: string) => Observable<Entity | null>;
 }
 export interface Sse {
-   open: (id: string) => Observable<ServerEvent>
+  open: (id: string) => Observable<ServerEvent>;
 }
 
 interface LiveEntityState {
-   currentId: string | null
-   // `ended` is EVENT-ONLY: set only by a server 'ended' event, never rebuilt
-   // from a snapshot/reconnect. That is exactly why its reset must follow
-   // navigation (`routeEntityChanged(null)`), never a component unmount — a
-   // lifecycle-driven close would wipe state the reconnect can't restore. Bind
-   // the reset to the route, not to React's mount/unmount.
-   ended: boolean
-   liveName: string | null
+  currentId: string | null;
+  // `ended` is EVENT-ONLY: set only by a server 'ended' event, never rebuilt
+  // from a snapshot/reconnect. That is exactly why its reset must follow
+  // navigation (`routeEntityChanged(null)`), never a component unmount — a
+  // lifecycle-driven close would wipe state the reconnect can't restore. Bind
+  // the reset to the route, not to React's mount/unmount.
+  ended: boolean;
+  liveName: string | null;
 }
 
 const slice = createSlice({
-   name: 'liveEntity',
-   initialState: {
-      currentId: null,
-      ended: false,
-      liveName: null
-   } as LiveEntityState,
-   reducers: {
-      // The one route-derived action: sets the single source of truth for the
-      // current id AND (via the reaction$ below) opens / re-keys / closes the
-      // socket. Entering a fresh entity resets the event-only fields.
-      routeEntityChanged: (state, action: PayloadAction<string | null>) => {
-         state.currentId = action.payload
-         state.ended = false
-         state.liveName = null
-      },
-      renamed: (state, action: PayloadAction<string>) => {
-         state.liveName = action.payload
-      },
-      ended: state => {
-         state.ended = true
-      }
-   }
-})
+  name: "liveEntity",
+  initialState: {
+    currentId: null,
+    ended: false,
+    liveName: null,
+  } as LiveEntityState,
+  reducers: {
+    // The one route-derived action: sets the single source of truth for the
+    // current id AND (via the reaction$ below) opens / re-keys / closes the
+    // socket. Entering a fresh entity resets the event-only fields.
+    routeEntityChanged: (state, action: PayloadAction<string | null>) => {
+      state.currentId = action.payload;
+      state.ended = false;
+      state.liveName = null;
+    },
+    renamed: (state, action: PayloadAction<string>) => {
+      state.liveName = action.payload;
+    },
+    ended: (state) => {
+      state.ended = true;
+    },
+  },
+});
 
-export const liveEntityActions = slice.actions
-const { routeEntityChanged, renamed, ended } = slice.actions
+export const liveEntityActions = slice.actions;
+const { routeEntityChanged, renamed, ended } = slice.actions;
 
 // Fan the heterogeneous socket stream out into the slice actions that handle
 // each server event — they re-dispatch through the store like any other.
-const toAction = (e: ServerEvent) =>
-   e.type === 'renamed' ? renamed(e.name!) : ended()
+const toAction = (e: ServerEvent) => (e.type === "renamed" ? renamed(e.name!) : ended());
 
 const rootVertexConfig = configureRootVertex({
-   slice: createSlice({ name: 'root', initialState: {}, reducers: {} })
-})
+  slice: createSlice({ name: "root", initialState: {}, reducers: {} }),
+});
 
 export const liveEntityVertexConfig = rootVertexConfig
-   // `apiClient` and `sse` are consumed only here, so they are scoped to this
-   // vertex rather than hoisted to the root well. The default factories make
-   // the file self-contained; tests inject Subject-backed fakes.
-   .configureDownstreamVertex({
-      slice,
-      dependencies: {
-         apiClient: (): ApiClient => ({ getEntity: () => of(null) }),
-         sse: (): Sse => ({ open: () => EMPTY })
-      }
-   })
-   .withDependencies(({ apiClient, sse }, vertex) =>
-      vertex
-         // The entity load reads the SINGLE source. A `null` id → no entity;
-         // loadFromFields re-runs on every `currentId` change, so navigating to
-         // a new id cancels the in-flight fetch for the previous one.
-         .loadFromFields(['currentId'], {
-            entity: ({ currentId }) =>
-               currentId == null ? of(null) : apiClient.getEntity(currentId)
-         })
-         // The channel keyed on the SAME action. switchMap makes the socket
-         // follow the id: a new id closes the previous socket before opening
-         // the next; `null` (navigate-away) maps to EMPTY, so the socket closes
-         // and nothing opens. No separate `closed` action, no useEffect — the
-         // single `id | null` action folds open, re-key, and close together.
-         .reaction$(routeEntityChanged, in$ =>
-            in$.pipe(
-               switchMap(({ payload: id }) =>
-                  id == null ? EMPTY : sse.open(id).pipe(map(toAction))
-               )
-            )
-         )
-   )
+  // `apiClient` and `sse` are consumed only here, so they are scoped to this
+  // vertex rather than hoisted to the root well. The default factories make
+  // the file self-contained; tests inject Subject-backed fakes.
+  .configureDownstreamVertex({
+    slice,
+    dependencies: {
+      apiClient: (): ApiClient => ({ getEntity: () => of(null) }),
+      sse: (): Sse => ({ open: () => EMPTY }),
+    },
+  })
+  .withDependencies(({ apiClient, sse }, vertex) =>
+    vertex
+      // The entity load reads the SINGLE source. A `null` id → no entity;
+      // loadFromFields re-runs on every `currentId` change, so navigating to
+      // a new id cancels the in-flight fetch for the previous one.
+      .loadFromFields(["currentId"], {
+        entity: ({ currentId }) => (currentId == null ? of(null) : apiClient.getEntity(currentId)),
+      })
+      // The channel keyed on the SAME action. switchMap makes the socket
+      // follow the id: a new id closes the previous socket before opening
+      // the next; `null` (navigate-away) maps to EMPTY, so the socket closes
+      // and nothing opens. No separate `closed` action, no useEffect — the
+      // single `id | null` action folds open, re-key, and close together.
+      .reaction$(routeEntityChanged, (in$) =>
+        in$.pipe(
+          switchMap(({ payload: id }) => (id == null ? EMPTY : sse.open(id).pipe(map(toAction)))),
+        ),
+      ),
+  );
