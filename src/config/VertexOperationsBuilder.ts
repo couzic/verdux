@@ -3,6 +3,7 @@ import { computeFromFields } from '../operation/computeFromFields'
 import { computeFromFields$ } from '../operation/computeFromFields$'
 import { fieldsReaction } from '../operation/fieldsReaction'
 import { load } from '../operation/load'
+import { loadableFieldsReaction } from '../operation/loadableFieldsReaction'
 import { loadFromFields } from '../operation/loadFromFields'
 import { loadFromFields$ } from '../operation/loadFromFields$'
 import { reaction } from '../operation/reaction'
@@ -85,6 +86,14 @@ export class VertexOperationsBuilder implements VertexOperationsOnly<any, any> {
       ) => UnknownAction
    ) {
       this._operations.push(fieldsReaction(fields, mapper, this.logger))
+      return this
+   }
+
+   loadableFieldsReaction(
+      fields: any[],
+      mapper: (picked: any, vertex: VertexLoadableState<any>) => UnknownAction
+   ) {
+      this._operations.push(loadableFieldsReaction(fields, mapper, this.logger))
       return this
    }
 

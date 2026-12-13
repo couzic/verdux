@@ -7,10 +7,11 @@ import { VertexFields } from '../run/VertexFields'
 import { VertexStatus } from '../vertex/VertexStatus'
 import { fieldsReaction } from './fieldsReaction'
 
-// The `fieldsReaction` mapper must type a loadable field's picked value as status-aware
-// (`value | undefined`), not as the always-loaded value. Never called — its sole purpose
-// is to be type-checked. The `@ts-expect-error` goes red as TS2578 ("unused directive")
-// if the type is too loose and the loadable-field access compiles.
+// The `fieldsReaction` mapper only runs once every picked field is loaded, so it
+// receives the loaded types: no `| undefined`, even for a loadable field or one
+// computed from a mix of loadable and plain fields. Never called — its sole
+// purpose is to be type-checked: it fails to compile if a picked value is
+// typed as possibly `undefined`.
 export function _fieldsReactionPickedTypeProbe() {
    const root = configureRootVertex({
       slice: createSlice({
@@ -18,13 +19,16 @@ export function _fieldsReactionPickedTypeProbe() {
          initialState: { name: 'Bob' },
          reducers: {}
       })
-   }).load({ data: of({ n: 1 }) })
+   })
+      .load({ data: of({ n: 1 }) })
+      .computeFromFields(['data', 'name'], {
+         mixed: ({ data, name }) => [name, data.n]
+      })
 
-   root.fieldsReaction(['name', 'data'], picked => {
-      // Non-loadable slice field: always present, must stay non-undefined.
+   root.fieldsReaction(['name', 'data', 'mixed'], picked => {
       picked.name.toUpperCase()
-      // @ts-expect-error loadable field is `undefined` when loading/error
       picked.data.n
+      picked.mixed.length
       return null
    })
 }

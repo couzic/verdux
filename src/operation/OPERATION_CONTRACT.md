@@ -5,6 +5,7 @@ errors.
 
 An *operation* is one of the RxJS operators in `src/operation/` that runs as
 part of a vertex's run (`reaction`, `reaction$`, `sideEffect`, `fieldsReaction`,
+`loadableFieldsReaction`,
 `computeFromFields`, `computeFromFields$`, `load`, `loadFromFields`,
 `loadFromFields$`). Each wraps **user-supplied code** — a mapper, a compute
 function, a loader, an inner Observable — which can fail: by throwing
@@ -69,7 +70,8 @@ runtime data error but a breach of the return contract — a programming bug —
 
 ### Effect / action-producing operations
 
-`reaction`, `reaction$`, `sideEffect`, `fieldsReaction` — they produce an action to
+`reaction`, `reaction$`, `sideEffect`, `fieldsReaction`, `loadableFieldsReaction`
+— they produce an action to
 re-dispatch or a side effect to run, **not** a field.
 
 On any error from the user's mapper or callback:
@@ -77,7 +79,8 @@ On any error from the user's mapper or callback:
 - **Log** a diagnostic whose required part is the prefix
   `[verdux] <operation> on <identity> threw an error.` followed by the error object.
   `<identity>` is the tracked action type (e.g. `"root/setName"`) or, for
-  `fieldsReaction`, the watched field list (e.g. `fields [name]`). The trailing
+  `fieldsReaction` / `loadableFieldsReaction`, the watched field list (e.g.
+  `fields [name]`). The trailing
   sentence (what was skipped) is free-form — only the prefix and the error object
   are mandated.
   - **Route the log through the configured logger, never `console.error`
@@ -96,8 +99,8 @@ hence it is required here and forbidden above.
 
 **Reference implementations:** `reaction.ts`, `reaction$.ts`, `sideEffect.ts`.
 
-**The same return-contract split applies here.** `reaction`, `sideEffect` and
-`fieldsReaction` return a plain **value** (an action, or `void`), so a synchronous
+**The same return-contract split applies here.** `reaction`, `sideEffect`,
+`fieldsReaction` and `loadableFieldsReaction` return a plain **value** (an action, or `void`), so a synchronous
 throw is their only error channel and is logged + skipped. `reaction$`'s mapper
 returns an **Observable**, so an error delivered *through* that stream is logged +
 skipped (its `catchError`), but a mapper that **throws when called** or **returns a
@@ -118,6 +121,7 @@ non-Observable, breached its return contract and **fails fast**.
 | `computeFromFields` | value | — (throw → error field) | — |
 | `reaction` | value (action) | — (throw → logged + skipped) | — |
 | `fieldsReaction` | value (action \| null) | — (throw → logged + skipped) | — |
+| `loadableFieldsReaction` | value (action \| null) | — (throw → logged + skipped) | — |
 | `sideEffect` | value (void) | — (throw → logged + skipped) | — |
 | `computeFromFields$` | Observable | **fail fast** | error field |
 | `load` | Observable (given directly) | **fail fast** (non-Observable) | error field |

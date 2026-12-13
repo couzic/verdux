@@ -53,7 +53,7 @@ For a deep dive into the runtime mechanism — the single flat, topologically-or
 
 User-facing config is built fluently but dispatch of operations is deferred so dependencies can be injected at graph-creation time:
 
-- `configureRootVertex` / `configureVertex` (`src/config/`) build a `VertexConfigImpl`. Fluent methods (`computeFromFields`, `load`, `loadFromFields`, `reaction`, `reaction$`, `fieldsReaction`, `sideEffect`, `withDependencies`, …) do **not** run immediately — they push closures into `_operationsToInject`.
+- `configureRootVertex` / `configureVertex` (`src/config/`) build a `VertexConfigImpl`. Fluent methods (`computeFromFields`, `load`, `loadFromFields`, `reaction`, `reaction$`, `fieldsReaction`, `loadableFieldsReaction`, `sideEffect`, `withDependencies`, …) do **not** run immediately — they push closures into `_operationsToInject`.
 - `VertexConfigImpl.resolveOperations(dependencies)` is called once per vertex during `computeGraphCoreInfo`, replaying those closures against a `VertexOperationsBuilder` to produce the actual RxJS operators (`VertexRun[]`) and the list of `trackedActions`.
 - `configureDownstreamVertex` on an existing config wires a child with optional `upstreamFields` (tracked for change detection) and `dependencies` (derived from the parent's dependency object). `injectedWith(partialDeps)` wraps a config for test/DI overrides; `createGraph` accepts either bare configs or injected wrappers — see `isInjectedConfig`.
 - Individual operation implementations live in `src/operation/`. Each is a small RxJS operator over `VertexRunData` (one file per operation, plus its `.test.ts`). Look here when changing semantics of `load`, `computeFromFields`, etc.

@@ -14,7 +14,8 @@ for operation error handling. In short:
   graph subscription — an escaped error fail-fast-**halts the whole graph**.
 - **Field-producing** ops (`computeFromFields[$]`, `load`, `loadFromFields[$]`)
   degrade to an `error`-status field — **no logging** (the field carries the error).
-- **Effect/action** ops (`reaction[$]`, `sideEffect`, `fieldsReaction`) **log** a
+- **Effect/action** ops (`reaction[$]`, `sideEffect`, `fieldsReaction`,
+  `loadableFieldsReaction`) **log** a
   `[verdux] … threw` diagnostic and skip — there is no field to carry the error.
 - Every operation ships a full-graph error test proving it degrades without killing
   the graph.

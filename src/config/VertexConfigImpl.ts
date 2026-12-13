@@ -194,6 +194,16 @@ export class VertexConfigImpl<
       return this
    }
 
+   loadableFieldsReaction<K extends keyof Fields>(
+      fields: K[],
+      mapper: (picked: any, vertex: any) => UnknownAction
+   ) {
+      this._operationsToInject.push((_, config) =>
+         config.loadableFieldsReaction(fields, mapper)
+      )
+      return this
+   }
+
    sideEffect<ActionCreator extends BaseActionCreator<any, any>>(
       actionCreator: ActionCreator,
       callback: (input: any) => void

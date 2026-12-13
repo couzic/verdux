@@ -36,6 +36,7 @@
     - [`reaction()`](#reaction)
     - [`reaction$()` (async)](#reaction-async)
     - [`fieldsReaction()`](#fieldsreaction)
+    - [`loadableFieldsReaction()`](#loadablefieldsreaction)
     - [`sideEffect()`](#sideeffect)
   - [Downstream vertices](#downstream-vertices)
     - [`configureDownstreamVertex()`](#configuredownstreamvertex)
@@ -153,7 +154,8 @@ const rootVertex = appGraph.getVertexInstance(rootVertexConfig)
 
 - `vertices` — the vertex configurations that make up the graph.
 - `logger` (optional) — a sink for verdux's internal diagnostics (the `[verdux] …
-  threw` messages emitted when a reaction/sideEffect/fieldsReaction callback throws,
+  threw` messages emitted when a reaction/sideEffect/fieldsReaction/loadableFieldsReaction callback
+  throws,
   or when the graph fails fast). Any object with an `error(message, error?)` method
   satisfies it — including `console` (the default), `winston`, or `pino`. Every
   method is optional and falls back to the matching `console` method, so a partial
@@ -398,9 +400,17 @@ export const counterVertexConfig = configureRootVertex({
 
 #### `fieldsReaction()`
 
-React to **field changes** rather than to an action: whenever one of the listed
-fields changes (and once on the initial run), the mapper runs and the action it
-returns is dispatched. Return `null` to dispatch nothing.
+React to **field changes** rather than to an action: when the listed fields
+change, the mapper runs and the action it returns is dispatched. Return `null`
+to dispatch nothing. The mapper does not run on the initial run itself; a field
+still loading at the initial run becomes `loaded` after it, which counts as a
+change — with a synchronous loader (`of(...)`), during graph creation.
+
+The mapper runs only when every listed field is loaded, and only when the
+listed values differ (`!==`) from those of its last run. It receives those
+values with their loaded types and, as a second argument, the whole vertex's
+loadable state. Over a reload it runs at most once, with the new values, and not
+at all when the reload yields the same values.
 
 ```ts
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
@@ -427,6 +437,23 @@ const { setNameLength } = slice.actions
 export const userVertexConfig = configureRootVertex({
    slice
 }).fieldsReaction(['name'], ({ name }) => setNameLength(name.length))
+```
+
+#### `loadableFieldsReaction()`
+
+The low-level form of `fieldsReaction()`: the mapper runs on every change of a
+listed field, status changes included, and receives the listed fields' loadable
+state — `status` (`'loading' | 'loaded' | 'error'`), `state`, `errors`,
+`fields`. A reload runs it once in `loading` (loadable values `undefined`) and
+again in `loaded`; checking `status === 'loaded'` narrows `state` to the loaded
+types. Use it to react to a status, such as a failed load:
+
+```ts
+configureRootVertex({ slice })
+   .loadFromFields(['query'], { results: ({ query }) => search(query) })
+   .loadableFieldsReaction(['results'], picked =>
+      picked.status === 'error' ? searchFailed(picked.errors[0].message) : null
+   )
 ```
 
 #### `sideEffect()`

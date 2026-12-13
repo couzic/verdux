@@ -64,6 +64,13 @@ describe('reaction & side-effect operations', () => {
       expect(vertex.currentState.sizeBucket).to.equal('big')
    })
 
+   it('loadableFieldsReaction reacts to a failed load', () => {
+      const graph = createGraph({ vertices: [reactionsVertexConfig] })
+      const vertex = graph.getVertexInstance(reactionsVertexConfig)
+      graph.dispatch(reactionActions.queryChanged('fail'))
+      expect(vertex.currentState.searchError).to.equal('search down')
+   })
+
    it('sideEffect runs without dispatching', () => {
       const graph = createGraph({ vertices: [reactionsVertexConfig] })
       graph.dispatch(reactionActions.incremented())

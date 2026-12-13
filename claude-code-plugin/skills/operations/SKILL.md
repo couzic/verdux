@@ -1,18 +1,19 @@
 ---
 name: operations
-description: Reference for the nine vertex operations in verdux and when to reach for each. Covers the field-producing operations (computeFromFields, computeFromFields$, load, loadFromFields, loadFromFields$) and the action-reacting operations (reaction, reaction$, fieldsReaction, sideEffect), with a decision table, the sync-vs-stream and loadable-vs-plain distinctions, loader error policy, bringing an external system in (value-stream vs event-stream), owning a long-lived external subscription (SSE/WebSocket) keyed on a field via reaction$ + switchMap, and self-clearing transients (toast/popup/flash that auto-clear) via reaction$ + switchMap over an injected timer. Use whenever the user is working on a single vertex's behavior — deriving a field, loading data, cascading one load off another, reacting to an action, consuming an SSE/WebSocket stream, building an auto-clearing toast/popup/flash, or asking "which operation should I use" / "how do I use load / loadFromFields / computeFromFields / reaction / sideEffect".
+description: Reference for the verdux vertex operations (computeFromFields, computeFromFields$, load, loadFromFields, loadFromFields$, reaction, reaction$, fieldsReaction, loadableFieldsReaction, sideEffect) and which one to use. Use whenever working on a single vertex's behavior — deriving or loading a field, cascading loads, reacting to an action or a field change, consuming an SSE/WebSocket stream, or building an auto-clearing toast/popup.
 ---
 
 # verdux operations
 
 A vertex's behavior is built from **operations** chained onto its config (or
-onto the `vertex` handle inside `.withDependencies`). There are nine. They fall
+onto the `vertex` handle inside `.withDependencies`). They fall
 into two families:
 
 - **Field-producing** — add a field to the vertex's output: `computeFromFields`,
   `computeFromFields$`, `load`, `loadFromFields`, `loadFromFields$`.
 - **Action-reacting** — respond to an action or a field change:
-  `reaction`, `reaction$`, `fieldsReaction`, `sideEffect`.
+  `reaction`, `reaction$`, `fieldsReaction`, `loadableFieldsReaction`,
+  `sideEffect`.
 
 Each operation is chainable and returns the config, so later operations can
 read fields produced by earlier ones.
@@ -57,7 +58,8 @@ service-injection mechanics.
 | Load from fields with rxjs operators (debounce + switchMap, …)    | `loadFromFields$`    |
 | Turn one tracked action into another action                       | `reaction`           |
 | Turn a stream of a tracked action into a stream of actions        | `reaction$`          |
-| Dispatch an action when picked fields change                      | `fieldsReaction`     |
+| Dispatch an action when picked fields change (all loaded)         | `fieldsReaction`     |
+| Dispatch an action on a picked field's status (loading, error)    | `loadableFieldsReaction` |
 | Run an effect on a tracked action, dispatching nothing            | `sideEffect`         |
 | Own a long external subscription keyed on a field (SSE/WS)        | `reaction$`, with `switchMap` to an injected source inside the mapper |
 | Show something, then auto-clear it after a delay (toast/popup)    | `reaction$`, with `switchMap` to an injected `time.timer` inside the mapper |
@@ -75,7 +77,7 @@ Two recurring choices:
 
 ## Field-producing operations
 
-All five are demonstrated together in
+They are all demonstrated together in
 `examples/computeAndLoadOperations.ts`.
 
 ### `computeFromFields(fields, computers)`
@@ -88,6 +90,30 @@ the derived value.
    doubled: ({ count }) => count * 2
 })
 ```
+
+**What "changed" means.** A computed field counts as changed when its status,
+its value (compared with `!==`) or its errors differ from the previous run.
+Only then do downstream operations that list it re-run, and `pick` re-emit.
+Two consequences:
+
+- A coarser derived field **gates** what depends on it. Deriving a bucket from
+  a fine-grained input makes a downstream loader re-run only when the bucket
+  flips, not on every input change:
+
+  ```ts
+  .computeFromFields(['zoomLevel'], {
+     display: ({ zoomLevel }) => (zoomLevel >= 9 ? 'detailed' : 'simplified')
+  })
+  // re-runs when `display` flips, not on every zoom step
+  .loadFromFields(['display'], {
+     geometry: ({ display }) => geoService.fetchGeometry(display)
+  })
+  ```
+
+- A computer that builds a **new object or array on every run** counts as a
+  change every time, even when the content is identical, and re-triggers
+  everything downstream. Return the previous reference (or a primitive) when
+  nothing meaningful changed.
 
 ### `computeFromFields$(fields, computers)`
 
@@ -134,6 +160,30 @@ A. The loader re-runs whenever a listed field changes.
    countLabel: ({ count }) => of(`count=${count}`)
 })
 ```
+
+**A reload clears the value.** Each time a listed field changes, the loaded
+field first goes back to `loading` with `value: undefined`, then takes the new
+value. Every reader sees that step — `pick`, `loadableState$`, a component, a
+`computeFromFields` downstream — even when the loader resolves synchronously
+(`of(...)`, a replayed `shareReplay(1)`): the `loading` emission and the new
+value then both happen within the `dispatch`, and only a `currentState` read
+made after it returns lands on the new value directly. With an asynchronous
+loader (a fetch), the field stays without a value until the observable emits.
+To keep something drawn meanwhile, emit a placeholder first: within the
+`dispatch`, the field goes `loading`, then `loaded` with the placeholder, then
+takes the real value when it arrives.
+
+```ts
+.loadFromFields(['display', 'simplifiedGeometry'], {
+   geometry: ({ display, simplifiedGeometry }) =>
+      display === 'detailed'
+         ? detailedGeometry$.pipe(startWith(simplifiedGeometry))
+         : of(simplifiedGeometry)
+})
+```
+
+The same holds for `loadFromFields$`, except for a field whose loader stream
+errored: that stream is terminated, so the field stays in `error`.
 
 ### `loadFromFields$(fields, loaders)`
 
@@ -195,9 +245,9 @@ its loader:
 
 ## Action-reacting operations
 
-All four are demonstrated in `examples/reactionOperations.ts`. `reaction`,
-`reaction$`, and `fieldsReaction` **re-dispatch** their result back through the
-store; `sideEffect` dispatches nothing.
+They are all demonstrated in `examples/reactionOperations.ts`. `reaction`,
+`reaction$`, `fieldsReaction` and `loadableFieldsReaction` **re-dispatch** their
+result back through the store; `sideEffect` dispatches nothing.
 
 > **Re-dispatch is synchronous.** When a reaction returns an action, verdux
 > dispatches it back through the store **within the same synchronous call stack**
@@ -207,7 +257,8 @@ store; `sideEffect` dispatches nothing.
 > JS there is **no interleaving** between a dispatch and its reactions, so a stale
 > reaction cannot land after a newer one and there are **no dispatch races** to
 > guard against: don't add `popupId`-style guards; prove the safety with a test
-> instead. Ordering is deterministic: `fieldsReaction`s drain before
+> instead. Ordering is deterministic: `fieldsReaction`s (and
+> `loadableFieldsReaction`s) drain before
 > `reaction` / `reaction$`, one action at a time, FIFO.
 
 > **Common trap — these take an action creator, not an Observable.**
@@ -245,14 +296,43 @@ buffering, or async work between the action and its consequence.
 
 ### `fieldsReaction(fields, mapper)`
 
-Dispatch an action when one of the picked fields changes. Return `null` to skip
-a dispatch. (Does not fire on the initial run — only on subsequent changes.)
+Dispatch an action when the picked fields change. Return `null` to skip a
+dispatch. The mapper runs only when **every** picked field is loaded, and only
+when the picked values differ (`!==`) from those of its last run (or, before
+any run, from the initial run's). It receives the picked values with their
+loaded types — a loadable field is never `undefined` there.
 
 ```ts
 .fieldsReaction(['count'], ({ count }) =>
    count >= 3 ? sizeBucketChanged('big') : sizeBucketChanged('small')
 )
 ```
+
+Over a reload (`loaded` → `loading` → `loaded`) it runs at most once, with the
+new values, and not at all when the reload yields the same values. A change to
+a picked field made while another is loading is picked up when the load
+completes.
+
+### `loadableFieldsReaction(fields, mapper)`
+
+The low-level form: the mapper runs on every change of a picked field,
+**status changes included**, and receives the picked fields' loadable state —
+`{ status, state, errors, fields }`, discriminated by `status`
+(`'loading' | 'loaded' | 'error'`). A reload runs it once in `loading` (loadable
+values `undefined`) and again in `loaded`. Checking `status === 'loaded'`
+narrows `state` to the loaded types. Reach for it to react to a status — most
+often, to dispatch on a failed load:
+
+```ts
+.loadableFieldsReaction(['results'], picked =>
+   picked.status === 'error' ? searchFailed(picked.errors[0].message) : null
+)
+```
+
+Neither runs on the initial run itself. A field still loading at the initial
+run becomes `loaded` after it, which counts as a change: both then run once. A
+synchronous loader (`of(...)`) makes that happen during graph creation. Both receive the whole vertex's
+loadable state as a second argument.
 
 ### `sideEffect(actionCreator, callback)`
 

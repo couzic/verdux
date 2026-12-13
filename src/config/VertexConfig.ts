@@ -7,8 +7,9 @@ import {
 import { BaseActionCreator } from '@reduxjs/toolkit/dist/createAction'
 import { ReducerWithInitialState } from '@reduxjs/toolkit/dist/createReducer'
 import { Observable } from 'rxjs'
+import { PickedLoadableVertexState } from '../state/PickedLoadableVertexState'
 import { VertexLoadableState } from '../state/VertexLoadableState'
-import { VertexState } from '../state/VertexState'
+import { VertexLoadedState, VertexState } from '../state/VertexState'
 import { IsPlainObject } from '../util/IsPlainObject'
 import { VertexId } from '../vertex/VertexId'
 import { HasLoadable } from './HasLoadable'
@@ -276,7 +277,15 @@ export interface VertexOperations<
    fieldsReaction<K extends keyof Fields>(
       fields: K[],
       mapper: (
-         pickedState: VertexState<Pick<Fields, K>>,
+         pickedState: VertexLoadedState<Pick<Fields, K>>,
+         vertex: VertexLoadableState<Fields>
+      ) => UnknownAction | null
+   ): this
+
+   loadableFieldsReaction<K extends keyof Fields>(
+      fields: K[],
+      mapper: (
+         picked: PickedLoadableVertexState<Fields, K>,
          vertex: VertexLoadableState<Fields>
       ) => UnknownAction | null
    ): this
@@ -324,8 +333,4 @@ export interface VertexOperations<
    // TODO
    // computeFromLoadableFields()
    // Compute from fields even if they are not loaded yet. Allows more low level, manual handling.
-
-   // TODO
-   // loadableFieldsReaction()
-   // react to loadable fields even when status is not loaded. In this case the operation input is a LoadableState, not a State
 }

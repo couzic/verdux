@@ -497,7 +497,7 @@ export const graph = createGraph({
 - `verdux:react-integration` skill — how components read the fields a vertex
   produces.
 - `verdux:testing` skill — how to test the graph structure you design.
-- `verdux:operations` skill — the nine operations each vertex can run, and
+- `verdux:operations` skill — the operations each vertex can run, and
   when to reach for each.
 - `examples/` in this skill — canonical root, flat, nested, and multi-upstream
   vertex configs.
