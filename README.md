@@ -108,7 +108,7 @@ Although we agree there must be a better way than classical `redux`, we are not 
 ## Install
 
 ```bash
-npm install verdux @reduxjs/toolkit rxjs
+npm install github:couzic/verdux#v0.7.0 @reduxjs/toolkit rxjs
 ```
 
 ### Create
